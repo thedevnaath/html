@@ -1,0 +1,175 @@
+---
+import '../styles/global.css';
+import '@fontsource/space-grotesk/400.css';
+import '@fontsource/space-grotesk/500.css';
+import '@fontsource/space-grotesk/600.css';
+import '@fontsource/space-grotesk/700.css';
+import '@fontsource/jetbrains-mono/400.css';
+import '@fontsource/jetbrains-mono/500.css';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import {
+  DEFAULT_LOCALE,
+  LOCALES,
+  LOCALE_META,
+  getAlternateHreflangLinks,
+  type Locale,
+} from '../i18n/config';
+import { UI_STRINGS } from '../i18n/ui';
+import { SITE, getAbsoluteUrl, getCanonicalUrl, serializeJsonLd } from '../lib/seo';
+
+interface Props {
+  title: string;
+  description?: string;
+  locale?: Locale;
+  ogType?: 'website' | 'article';
+  noindex?: boolean;
+  canonicalPath?: string;
+  /** Set false for pages that exist only in a single language (e.g. English-only deep docs). */
+  emitHreflang?: boolean;
+  jsonLd?: Array<Record<string, unknown>>;
+}
+
+const {
+  title,
+  locale = DEFAULT_LOCALE,
+  description = UI_STRINGS[locale].siteDescription,
+  ogType = 'website',
+  noindex = false,
+  canonicalPath,
+  emitHreflang = true,
+  jsonLd = [],
+} = Astro.props;
+
+const meta = LOCALE_META[locale];
+const t = UI_STRINGS[locale];
+const effectivePath = canonicalPath ?? Astro.url.pathname;
+const siteBase = (Astro.site ? Astro.site.toString() : SITE.defaultUrl).replace(/\/+$/, '');
+const canonicalUrl = getCanonicalUrl(effectivePath, Astro.site);
+const ogImageUrl = getAbsoluteUrl(SITE.ogImagePath, Astro.site);
+const alternateLinks = !noindex && emitHreflang ? getAlternateHreflangLinks(effectivePath, siteBase) : [];
+const alternateOgLocales = !noindex && emitHreflang
+  ? LOCALES.filter((l) => l !== locale).map((l) => LOCALE_META[l].ogLocale)
+  : [];
+---
+
+<!doctype html>
+<html lang={meta.htmlLang} dir={meta.dir}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#F3E8BC" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#202B22" media="(prefers-color-scheme: dark)" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noindex ? (
+      <meta name="robots" content="noindex, follow" />
+    ) : (
+      <>
+        <link rel="canonical" href={canonicalUrl} />
+        {alternateLinks.map((alt) => (
+          <link rel="alternate" hreflang={alt.hreflang} href={alt.href} />
+        ))}
+      </>
+    )}
+
+    <!-- Open Graph -->
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {!noindex && <meta property="og:url" content={canonicalUrl} />}
+    <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={SITE.ogImageAlt} />
+    <meta property="og:locale" content={meta.ogLocale} />
+    {alternateOgLocales.map((altLoc) => (
+      <meta property="og:locale:alternate" content={altLoc} />
+    ))}
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl} />
+    <meta name="twitter:image:alt" content={SITE.ogImageAlt} />
+
+    <!-- Flash-free theme initialization (defaults to signature warm parchment light theme) -->
+    <script is:inline>
+      (function () {
+        try {
+          if (localStorage.getItem('htmlbench-theme') === 'dark') {
+            document.documentElement.classList.add('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
+
+    {jsonLd.map((schema) => (
+      <script type="application/ld+json" set:html={serializeJsonLd(schema)} />
+    ))}
+  </head>
+  <body>
+    <a
+      href="#main-content"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:px-4 focus:py-2 focus:rounded-[10px] focus:bg-accent focus:text-on-accent focus:text-sm focus:font-medium"
+    >
+      {t.skipToContent}
+    </a>
+    <Header locale={locale} hasLocalizedAlternates={emitHreflang} />
+    <main id="main-content" class="flex-1 w-full">
+      <slot />
+    </main>
+    <Footer locale={locale} />
+
+    <script is:inline>
+      (function () {
+        var themeBtn = document.getElementById('theme-toggle');
+        if (themeBtn) {
+          themeBtn.setAttribute('aria-pressed', String(document.documentElement.classList.contains('dark')));
+          themeBtn.addEventListener('click', function () {
+            var isDark = document.documentElement.classList.toggle('dark');
+            try {
+              localStorage.setItem('htmlbench-theme', isDark ? 'dark' : 'light');
+            } catch (e) {}
+            themeBtn.setAttribute('aria-pressed', String(isDark));
+          });
+        }
+
+        function wireDropdown(btnId, panelId, otherClose) {
+          var btn = document.getElementById(btnId);
+          var panel = document.getElementById(panelId);
+          if (!btn || !panel) return function () {};
+          function setOpen(open) {
+            panel.setAttribute('data-open', String(open));
+            btn.setAttribute('aria-expanded', String(open));
+            btn.classList.toggle('border-ink', open);
+          }
+          btn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            var willOpen = panel.getAttribute('data-open') !== 'true';
+            if (willOpen && otherClose) otherClose();
+            setOpen(willOpen);
+          });
+          document.addEventListener('click', function (e) {
+            if (!panel.contains(e.target) && !btn.contains(e.target)) {
+              setOpen(false);
+            }
+          });
+          document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') setOpen(false);
+          });
+          return function () { setOpen(false); };
+        }
+
+        var closeMenu;
+        var closeLang;
+        closeMenu = wireDropdown('site-menu-toggle', 'site-menu-panel', function () { if (closeLang) closeLang(); });
+        closeLang = wireDropdown('lang-menu-toggle', 'lang-menu-panel', function () { if (closeMenu) closeMenu(); });
+      })();
+    </script>
+  </body>
+</html>

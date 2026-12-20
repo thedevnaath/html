@@ -1,0 +1,480 @@
+---
+import type { ConverterDefinition } from '../lib/types';
+import { getConverterBySlug } from '../lib/registry';
+import { DEFAULT_LOCALE, localizePath, type Locale } from '../i18n/config';
+import { UI_STRINGS } from '../i18n/ui';
+import { getLocalizedConverterContent, getLocalizedConverterName } from '../i18n/converters';
+import { getOptionLabel, getSettingLabel } from '../i18n/settings';
+import ToolCard from './ToolCard.astro';
+
+interface Props {
+  converter: ConverterDefinition;
+  locale?: Locale;
+}
+
+const { converter, locale = DEFAULT_LOCALE } = Astro.props;
+const t = UI_STRINGS[locale];
+const ws = t.workspace;
+const localName = getLocalizedConverterName(converter, locale);
+const categoryLabel = t.categories[converter.category] || converter.category;
+const content = getLocalizedConverterContent(converter, locale);
+
+const relatedTools = converter.related
+  .map((slug) => getConverterBySlug(slug))
+  .filter((tool): tool is ConverterDefinition => Boolean(tool));
+
+function renderInlineCode(text: string): string {
+  const escaped = text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+  return escaped.replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>');
+}
+
+const wsClientI18n = JSON.stringify({
+  convertTo: ws.convertTo,
+  starting: ws.starting,
+  pause: ws.pause,
+  resume: ws.resume,
+  copied: ws.copied,
+  copyClipboard: ws.copyClipboard,
+  cancelled: ws.cancelled,
+  inspectingProject: ws.inspectingProject,
+  standaloneHtml: ws.standaloneHtml,
+  filesLabel: ws.filesLabel,
+  entryLabel: ws.entryLabel,
+  sizeLabel: ws.sizeLabel,
+  largeFileWarning: ws.largeFileWarning,
+  unsupportedExtError: ws.unsupportedExtError,
+  inputPreviewLabel: ws.inputPreviewLabel,
+  inputImagePreviewLabel: ws.inputImagePreviewLabel,
+  outputTextPreviewLabel: ws.outputTextPreviewLabel,
+  outputHtmlPreviewLabel: ws.outputHtmlPreviewLabel,
+  outputLabelPrefix: ws.outputLabelPrefix,
+});
+
+// English doc links stay on /docs/<slug>/ with hreflang="en" to avoid broken localized guide links
+const rawDocHref = content.docHref.replace(/^\/(es|ja|fr|de|pt|ko|it)\//, '/');
+---
+
+<div
+  class="max-w-5xl mx-auto px-4 sm:px-6 pt-8 sm:pt-12 pb-6"
+  data-converter-root
+  data-converter-slug={converter.slug}
+  data-converter-name={localName}
+  data-i18n={wsClientI18n}
+>
+  <!-- Monospace Breadcrumb -->
+  <nav aria-label="Breadcrumb" class="font-mono text-[12px] text-muted flex flex-wrap items-center gap-2 mb-5">
+    <a href={localizePath('/', locale)} class="underline underline-offset-4 hover:text-ink transition-colors">
+      {ws.breadcrumbHome}
+    </a>
+    <span class="text-subtle" aria-hidden="true">/</span>
+    <a
+      href={localizePath(`/#${converter.direction === 'html-to' ? 'html-to-other' : 'other-to-html'}`, locale)}
+      class="underline underline-offset-4 hover:text-ink transition-colors"
+    >
+      {categoryLabel}
+    </a>
+    <span class="text-subtle" aria-hidden="true">/</span>
+    <span class="text-ink">{localName}</span>
+  </nav>
+
+  <!-- Hero Header -->
+  <div class="max-w-2xl">
+    <p class="eyebrow">
+      {converter.sourceLabel} / {converter.targetLabel} · {ws.localConverterTag}
+    </p>
+    <h1 class="mt-3 text-[clamp(1.75rem,6vw,2.75rem)] font-semibold tracking-[-0.04em] leading-[1.08] text-ink">
+      {localName}
+    </h1>
+    <p class="mt-3 text-[16px] leading-relaxed text-muted">
+      {content.overview}
+    </p>
+  </div>
+
+  <!-- Main Workspace Grid -->
+  <div class="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <!-- Left / Main Panel: Upload + Preview -->
+    <div class="lg:col-span-8 space-y-5">
+      <div
+        id="ws-dropzone"
+        class="dropzone-surface px-6 sm:px-8 py-14 sm:py-16 text-center flex flex-col items-center justify-center gap-5"
+      >
+        <div class="w-12 h-12 rounded-[12px] bg-rule-soft border border-rule flex items-center justify-center text-ink" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+          </svg>
+        </div>
+
+        <div class="space-y-1.5">
+          <h2 class="text-[16px] font-semibold tracking-[-0.01em] text-ink">
+            {converter.supportsZip
+              ? ws.dropHtmlOrZip
+              : ws.dropSource.replace('{source}', converter.sourceLabel)}
+          </h2>
+          <p class="text-[14px] text-muted">
+            {ws.or}{' '}
+            <label class="underline underline-offset-4 text-ink font-medium cursor-pointer hover:opacity-75 transition-opacity">
+              <span>{ws.clickToBrowse}</span>
+              <input id="ws-file-input" type="file" accept={converter.accept} class="sr-only" />
+            </label>
+            {converter.supportsZip && (
+              <>
+                {' '}·{' '}
+                <button
+                  id="ws-sample-btn"
+                  type="button"
+                  class="underline underline-offset-4 text-muted hover:text-ink transition-colors"
+                >
+                  {ws.loadSampleHtml}
+                </button>
+              </>
+            )}
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+          {converter.sourceExtensions.map((ext) => (
+            <span class="mono-chip">.{ext}</span>
+          ))}
+          <span class="mono-chip">{ws.localOnlyChip}</span>
+        </div>
+      </div>
+
+      <!-- Loaded File Card -->
+      <div id="ws-file-card" class="hidden ui-card p-5">
+        <div class="flex items-start justify-between gap-4">
+          <div class="min-w-0">
+            <div class="eyebrow">{ws.selectedFile}</div>
+            <div id="ws-file-name" class="text-[16px] font-semibold text-ink truncate mt-1.5"></div>
+            <div id="ws-file-meta" class="text-[12px] font-mono text-muted mt-1"></div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <label class="ui-pill-control px-3 py-1.5 text-[12px] font-medium cursor-pointer">
+              <span>{ws.replace}</span>
+              <input id="ws-replace-input" type="file" accept={converter.accept} class="sr-only" />
+            </label>
+            <button
+              id="ws-clear-btn"
+              type="button"
+              class="ui-pill-control px-3 py-1.5 text-[12px] font-medium"
+            >
+              {ws.clear}
+            </button>
+          </div>
+        </div>
+        <div id="ws-bundle-warnings" class="hidden mt-3 text-xs text-warn bg-warn-tint border border-rule rounded-[10px] px-3 py-2 space-y-0.5"></div>
+      </div>
+
+      <!-- Large File Warning -->
+      <div
+        id="ws-size-warning"
+        class="hidden text-sm text-warn bg-warn-tint border border-rule rounded-[14px] px-4 py-3"
+      ></div>
+
+      <!-- Error Alert -->
+      <div
+        id="ws-error"
+        role="alert"
+        class="hidden text-sm text-danger bg-danger-tint border border-rule rounded-[14px] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+      >
+        <span id="ws-error-text"></span>
+        <button
+          id="ws-retry-btn"
+          type="button"
+          class="ui-pill-control px-3 py-1 text-xs font-medium shrink-0 self-start sm:self-auto"
+        >
+          {ws.retry}
+        </button>
+      </div>
+
+      <!-- Preview Panel -->
+      <div id="ws-preview-panel" class="hidden ui-card overflow-hidden">
+        <div class="px-4 py-3 bg-rule-soft border-b border-rule flex items-center justify-between gap-3">
+          <div id="ws-preview-label" class="font-mono text-[12px] text-muted">{ws.preview}</div>
+          <div id="ws-preview-tabs" class="hidden flex items-center gap-1 text-[12px]">
+            <button type="button" data-preview-tab="rendered" class="px-2.5 py-1 rounded-[8px] bg-surface border border-rule text-ink font-medium">
+              {ws.rendered}
+            </button>
+            <button type="button" data-preview-tab="source" class="px-2.5 py-1 rounded-[8px] text-muted hover:text-ink">
+              {ws.source}
+            </button>
+          </div>
+        </div>
+        <div id="ws-preview-body" class="p-0">
+          <iframe
+            id="ws-preview-iframe"
+            title={ws.inputPreviewLabel}
+            sandbox="allow-scripts allow-same-origin"
+            class="hidden w-full h-[460px] bg-white border-0"
+          ></iframe>
+          <div id="ws-preview-image-wrap" class="hidden p-4 checkerboard flex items-center justify-center max-h-[520px] overflow-auto">
+            <img id="ws-preview-img" alt={ws.outputLabelPrefix.replace('{target}', converter.targetLabel)} class="max-w-full h-auto border border-rule bg-transparent" />
+          </div>
+          <div id="ws-preview-video-wrap" class="hidden p-4 bg-[#202B22] flex items-center justify-center">
+            <video id="ws-preview-video" controls class="max-w-full max-h-[460px] rounded-[8px]"></video>
+          </div>
+          <pre id="ws-preview-text" class="hidden p-4 text-[12px] font-mono text-ink bg-canvas overflow-auto max-h-[460px] whitespace-pre-wrap break-words m-0"></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Sidebar: Settings, Action, Progress & Output -->
+    <aside class="lg:col-span-4 space-y-4 lg:sticky lg:top-[76px]">
+      <div class="ui-card p-5">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-[15px] font-semibold text-ink">{ws.settings}</h2>
+          <span class="mono-chip">{converter.targetLabel}</span>
+        </div>
+
+        <form id="ws-settings-form" class="mt-4 space-y-4">
+          {converter.settings.map((setting) => {
+            const label = getSettingLabel(setting.key, setting.label, locale);
+            return (
+              <div>
+                {setting.type === 'checkbox' ? (
+                  <label class="flex items-start gap-2.5 text-[14px] text-ink cursor-pointer">
+                    <input
+                      type="checkbox"
+                      name={setting.key}
+                      checked={Boolean(setting.defaultValue)}
+                      class="mt-1 accent-[var(--color-primary)]"
+                    />
+                    <span>{label}</span>
+                  </label>
+                ) : (
+                  <>
+                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                      <label for={`set-${setting.key}`} class="text-[13px] font-medium text-ink">
+                        {label}
+                      </label>
+                      {setting.type === 'range' && (
+                        <span data-range-value={setting.key} class="text-[12px] font-mono text-muted">
+                          {setting.defaultValue}{setting.unit || ''}
+                        </span>
+                      )}
+                      {setting.type === 'number' && setting.unit && (
+                        <span class="text-[12px] font-mono text-muted">{setting.unit}</span>
+                      )}
+                    </div>
+
+                    {setting.type === 'select' && (
+                      <select
+                        id={`set-${setting.key}`}
+                        name={setting.key}
+                        class="w-full h-9 px-2.5 text-[13px] bg-canvas border border-rule rounded-[10px] text-ink focus:border-ink focus:outline-none"
+                      >
+                        {setting.options?.map((opt) => (
+                          <option value={opt.value} selected={String(setting.defaultValue) === opt.value}>
+                            {getOptionLabel(setting.key, opt.value, opt.label, locale)}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+
+                    {setting.type === 'number' && (
+                      <input
+                        id={`set-${setting.key}`}
+                        name={setting.key}
+                        type="number"
+                        value={String(setting.defaultValue)}
+                        min={setting.min}
+                        max={setting.max}
+                        step={setting.step}
+                        class="w-full h-9 px-2.5 text-[13px] font-mono bg-canvas border border-rule rounded-[10px] text-ink focus:border-ink focus:outline-none"
+                      />
+                    )}
+
+                    {setting.type === 'range' && (
+                      <input
+                        id={`set-${setting.key}`}
+                        name={setting.key}
+                        type="range"
+                        value={String(setting.defaultValue)}
+                        min={setting.min}
+                        max={setting.max}
+                        step={setting.step}
+                        class="w-full accent-[var(--color-primary)]"
+                      />
+                    )}
+
+                    {setting.type === 'text' && (
+                      <input
+                        id={`set-${setting.key}`}
+                        name={setting.key}
+                        type="text"
+                        value={String(setting.defaultValue)}
+                        class="w-full h-9 px-2.5 text-[13px] bg-canvas border border-rule rounded-[10px] text-ink focus:border-ink focus:outline-none"
+                      />
+                    )}
+
+                    {setting.type === 'color' && (
+                      <div class="flex items-center gap-2">
+                        <input
+                          id={`set-${setting.key}`}
+                          name={setting.key}
+                          type="color"
+                          value={String(setting.defaultValue)}
+                          class="h-9 w-12 p-0.5 bg-canvas border border-rule rounded-[10px] cursor-pointer"
+                        />
+                        <span data-color-value={setting.key} class="text-[12px] font-mono text-muted">
+                          {String(setting.defaultValue)}
+                        </span>
+                      </div>
+                    )}
+                  </>
+                )}
+                {setting.help && locale === 'en' && <p class="mt-1 text-[12px] text-subtle">{setting.help}</p>}
+              </div>
+            );
+          })}
+        </form>
+
+        <!-- Primary Action -->
+        <div class="mt-6 pt-5 border-t border-rule-soft space-y-2.5">
+          <button
+            id="ws-convert-btn"
+            type="button"
+            disabled
+            class="w-full h-10 px-4 text-[13px] font-semibold tracking-[-0.01em] rounded-[12px] bg-accent text-on-accent hover:opacity-90 disabled:bg-rule-soft disabled:text-subtle disabled:border disabled:border-rule transition-all"
+          >
+            {ws.convertTo.replace('{target}', converter.targetLabel)}
+          </button>
+
+          <div id="ws-progress-wrap" class="hidden pt-2 space-y-2">
+            <div class="flex items-center justify-between text-[12px]">
+              <span id="ws-progress-label" class="text-ink font-medium truncate">{ws.starting}</span>
+              <span id="ws-progress-pct" class="font-mono text-muted shrink-0"></span>
+            </div>
+            <div class="w-full h-1.5 bg-rule-soft rounded-full overflow-hidden">
+              <div id="ws-progress-bar" class="h-full bg-accent transition-all duration-150" style="width: 0%"></div>
+            </div>
+            <div id="ws-progress-detail" class="text-[11px] font-mono text-muted"></div>
+            <div class="flex items-center gap-2 pt-1">
+              {converter.supportsPause && (
+                <button id="ws-pause-btn" type="button" class="flex-1 h-8 text-xs font-medium ui-pill-control">
+                  {ws.pause}
+                </button>
+              )}
+              {converter.supportsCancel && (
+                <button id="ws-cancel-btn" type="button" class="flex-1 h-8 text-xs font-medium ui-pill-control text-danger">
+                  {ws.cancel}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Result Download Card -->
+      <div id="ws-result-card" class="hidden bg-ok-tint border border-rule rounded-[14px] p-5 space-y-3">
+        <div>
+          <div class="eyebrow text-ok">{ws.conversionComplete}</div>
+          <div id="ws-result-name" class="text-[14px] font-semibold text-ink truncate mt-1.5"></div>
+          <div id="ws-result-meta" class="text-[12px] font-mono text-muted mt-1 space-y-0.5"></div>
+        </div>
+
+        <button
+          id="ws-download-btn"
+          type="button"
+          class="w-full h-10 px-4 text-[13px] font-semibold rounded-[12px] bg-accent text-on-accent hover:opacity-90 transition-opacity"
+        >
+          {ws.download.replace('{target}', converter.targetLabel)}
+        </button>
+
+        <button
+          id="ws-copy-btn"
+          type="button"
+          class="hidden w-full h-9 px-4 text-[12px] font-medium ui-pill-control"
+        >
+          {ws.copyClipboard}
+        </button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Documentation, How-To, Technical Notes & FAQs -->
+  <div class="mt-16 pt-12 border-t border-rule max-w-4xl space-y-8">
+    <section class="ui-card p-6 sm:p-8">
+      <p class="eyebrow">{ws.howEyebrow}</p>
+      <h2 class="mt-2.5 text-[22px] font-semibold text-ink">
+        {ws.howHeading.replace('{name}', localName)}
+      </h2>
+      <ol class="mt-4 space-y-2.5 text-[15px] leading-relaxed text-body list-decimal list-inside">
+        {content.steps.map((step) => (
+          <li set:html={renderInlineCode(step)} />
+        ))}
+      </ol>
+    </section>
+
+    <section class="ui-card p-6 sm:p-8">
+      <p class="eyebrow">{ws.techEyebrow}</p>
+      <h2 class="mt-2.5 text-[22px] font-semibold text-ink">
+        {ws.techHeading}
+      </h2>
+      <p class="mt-3 text-[15px] leading-relaxed text-body" set:html={renderInlineCode(content.engineSummary)} />
+      <ul class="mt-4 space-y-2 text-[15px] leading-relaxed text-muted list-disc list-inside">
+        {content.notes.map((note) => (
+          <li set:html={renderInlineCode(note)} />
+        ))}
+      </ul>
+      <p class="mt-5 text-[13px]">
+        <a
+          href={rawDocHref}
+          hreflang="en"
+          class="font-mono underline underline-offset-4 text-ink hover:opacity-75 transition-opacity"
+        >
+          {content.docLabel}{locale !== 'en' ? ' (EN)' : ''} →
+        </a>
+      </p>
+    </section>
+
+    {content.faqs.length > 0 && (
+      <section>
+        <p class="eyebrow">{ws.faqEyebrow}</p>
+        <h2 class="mt-2.5 text-[24px] font-semibold leading-[1.33] text-ink">
+          {ws.faqHeading.replace('{name}', localName)}
+        </h2>
+        <div class="mt-5 space-y-4">
+          {content.faqs.map((item) => (
+            <details class="faq-item">
+              <summary>
+                <span>{item.q}</span>
+                <svg
+                  class="faq-chevron w-4 h-4"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </summary>
+              <div class="faq-body" set:html={renderInlineCode(item.a)} />
+            </details>
+          ))}
+        </div>
+      </section>
+    )}
+  </div>
+
+  <!-- Related Conversions -->
+  {relatedTools.length > 0 && (
+    <section class="mt-14 pt-10 border-t border-rule">
+      <h2 class="text-[20px] font-semibold text-ink mb-4">{ws.relatedHeading}</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        {relatedTools.map((tool) => <ToolCard converter={tool} locale={locale} />)}
+      </div>
+    </section>
+  )}
+</div>
+
+<script>
+  import '../scripts/workspace.ts';
+</script>

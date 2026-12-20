@@ -1,0 +1,39 @@
+---
+import type { ConverterDefinition } from '../lib/types';
+import { DEFAULT_LOCALE, localizePath, type Locale } from '../i18n/config';
+import { getLocalizedCardDescription, getLocalizedConverterName } from '../i18n/converters';
+import { UI_STRINGS } from '../i18n/ui';
+
+interface Props {
+  converter: ConverterDefinition;
+  locale?: Locale;
+}
+
+const { converter, locale = DEFAULT_LOCALE } = Astro.props;
+const name = getLocalizedConverterName(converter, locale);
+const desc = getLocalizedCardDescription(converter, locale);
+const categoryLabel = UI_STRINGS[locale].categories[converter.category] || converter.category;
+---
+
+<a
+  href={localizePath(`/convert/${converter.slug}/`, locale)}
+  data-tool-card
+  data-direction={converter.direction}
+  data-category={converter.category}
+  data-search={`${converter.name} ${name} ${converter.shortName} ${converter.sourceLabel} ${converter.targetLabel} ${converter.category} ${categoryLabel} ${converter.description} ${desc} ${converter.sourceExtensions.join(' ')}`.toLowerCase()}
+  class="ui-card group flex flex-col justify-between p-4 hover:border-muted transition-colors"
+>
+  <div>
+    <div class="flex items-center justify-between gap-2 mb-2">
+      <h3 class="text-[15px] font-semibold tracking-[-0.01em] text-ink group-hover:underline underline-offset-4">
+        {name}
+      </h3>
+      <span class="mono-chip shrink-0">
+        {converter.sourceLabel} / {converter.targetLabel}
+      </span>
+    </div>
+    <p class="text-[13px] leading-relaxed text-muted">
+      {desc}
+    </p>
+  </div>
+</a>

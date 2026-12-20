@@ -1,0 +1,75 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { DEFAULT_LOCALE, localizePath, type Locale } from '../../i18n/config';
+import { UI_STRINGS } from '../../i18n/ui';
+import { buildBreadcrumbSchema, getCanonicalUrl } from '../../lib/seo';
+
+interface Props {
+  locale?: Locale;
+}
+
+const { locale = DEFAULT_LOCALE } = Astro.props;
+const t = UI_STRINGS[locale];
+const canonicalPath = localizePath('/privacy/', locale);
+const pageUrl = getCanonicalUrl(canonicalPath, Astro.site);
+
+const jsonLd = [
+  buildBreadcrumbSchema([
+    { name: t.workspace.breadcrumbHome, url: getCanonicalUrl(localizePath('/', locale), Astro.site) },
+    { name: t.privacy.breadcrumb, url: pageUrl },
+  ]),
+];
+
+function renderInlineCode(text: string): string {
+  const escaped = text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+  return escaped.replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>');
+}
+---
+
+<BaseLayout
+  title={t.privacy.metaTitle}
+  description={t.privacy.metaDescription}
+  locale={locale}
+  canonicalPath={canonicalPath}
+  jsonLd={jsonLd}
+>
+  <article class="max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
+    <nav aria-label="Breadcrumb" class="font-mono text-[12px] text-muted flex items-center gap-2 mb-5">
+      <a href={localizePath('/', locale)} class="underline underline-offset-4 hover:text-ink transition-colors">
+        {t.workspace.breadcrumbHome}
+      </a>
+      <span class="text-subtle" aria-hidden="true">/</span>
+      <span class="text-ink">{t.privacy.breadcrumb}</span>
+    </nav>
+
+    <p class="eyebrow">{t.privacy.eyebrow}</p>
+    <h1 class="mt-3 text-[clamp(1.75rem,6vw,2.75rem)] font-semibold tracking-[-0.04em] leading-[1.08] text-ink">
+      {t.privacy.heading}
+    </h1>
+    <p class="mt-3 text-[16px] leading-relaxed text-muted">
+      {t.privacy.lead}
+    </p>
+
+    <hr class="my-8 border-rule" />
+
+    <div class="space-y-5">
+      {t.privacy.cards.map((card) => (
+        <section class="ui-card p-6 sm:p-7">
+          <h2 class="text-[18px] font-semibold text-ink">{card.title}</h2>
+          <p class="mt-2.5 text-[15px] leading-relaxed text-body" set:html={renderInlineCode(card.body)} />
+        </section>
+      ))}
+    </div>
+
+    <p class="mt-8 text-[13px] text-muted">
+      {t.privacy.ctaPrefix}{' '}
+      <a href={localizePath('/docs/', locale)} class="font-mono underline underline-offset-4 text-ink hover:opacity-75">
+        {t.privacy.ctaLink} →
+      </a>
+    </p>
+  </article>
+</BaseLayout>
+

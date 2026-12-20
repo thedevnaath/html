@@ -1,0 +1,32 @@
+---
+import { DEFAULT_LOCALE, localizePath, type Locale } from '../i18n/config';
+import { UI_STRINGS } from '../i18n/ui';
+
+interface Props {
+  locale?: Locale;
+}
+
+const { locale = DEFAULT_LOCALE } = Astro.props;
+const t = UI_STRINGS[locale];
+---
+
+<footer class="border-t border-rule mt-16">
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 py-10 text-left">
+    <p class="text-[13px] text-muted max-w-md leading-relaxed">
+      {t.footer.summary}
+    </p>
+
+    <ul class="mt-5 flex flex-col gap-2 text-[12px] text-muted">
+      <li><a href={localizePath('/', locale)} class="hover:text-ink transition-colors">{t.footer.home}</a></li>
+      <li><a href={localizePath('/#tools', locale)} class="hover:text-ink transition-colors">{t.footer.allTools}</a></li>
+      <li><a href={localizePath('/docs/', locale)} class="hover:text-ink transition-colors">{t.footer.docs}</a></li>
+      <li><a href="/docs/html-rendering-engine/" hreflang="en" class="hover:text-ink transition-colors">{t.footer.renderingGuide}{locale !== 'en' ? ' (EN)' : ''}</a></li>
+      <li><a href="/docs/video-and-animation-rendering/" hreflang="en" class="hover:text-ink transition-colors">{t.footer.videoGuide}{locale !== 'en' ? ' (EN)' : ''}</a></li>
+      <li><a href={localizePath('/privacy/', locale)} class="hover:text-ink transition-colors">{t.footer.privacy}</a></li>
+    </ul>
+
+    <div class="mt-8 pt-6 border-t border-rule-soft text-[12px] text-subtle">
+      {t.footer.copyright}
+    </div>
+  </div>
+</footer>

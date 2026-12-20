@@ -1,0 +1,157 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { CONVERTERS } from '../lib/registry';
+import { LOCALES, localizePath, type Locale } from '../i18n/config';
+import { UI_STRINGS } from '../i18n/ui';
+import { getLocalizedConverterName } from '../i18n/converters';
+
+const popular = CONVERTERS.filter((c) => c.popular);
+
+const localized404 = Object.fromEntries(
+  LOCALES.map((loc: Locale) => {
+    const nf = UI_STRINGS[loc].notFound;
+    return [
+      loc,
+      {
+        title: nf.metaTitle,
+        eyebrow: nf.eyebrow,
+        heading: nf.heading,
+        lead: nf.lead,
+        homeBtn: nf.homeBtn,
+        docsBtn: nf.docsBtn,
+        homeHref: localizePath('/', loc),
+        docsHref: localizePath('/docs/', loc),
+        popularLabel: UI_STRINGS[loc].home.popular,
+        tools: popular.map((tool) => ({
+          name: getLocalizedConverterName(tool, loc),
+          href: localizePath(`/convert/${tool.slug}/`, loc),
+        })),
+      },
+    ];
+  }),
+);
+---
+
+<BaseLayout
+  title={UI_STRINGS.en.notFound.metaTitle}
+  description={UI_STRINGS.en.notFound.metaDescription}
+  noindex={true}
+  emitHreflang={false}
+>
+  <section
+    class="max-w-2xl mx-auto px-4 sm:px-6 py-16 sm:py-24 text-center"
+    data-404-root
+    data-i18n-404={JSON.stringify(localized404)}
+  >
+    <div class="ui-card px-6 sm:px-10 py-12 sm:py-14">
+      <p id="err-eyebrow" class="eyebrow">{UI_STRINGS.en.notFound.eyebrow}</p>
+
+      <div
+        class="mt-4 font-mono text-[clamp(3.5rem,12vw,5.5rem)] font-medium leading-none tracking-[-0.04em] text-ink select-none"
+        aria-hidden="true"
+      >
+        404
+      </div>
+
+      <h1
+        id="err-heading"
+        class="mt-4 text-[clamp(1.5rem,5vw,2.25rem)] font-semibold tracking-[-0.03em] leading-[1.15] text-ink"
+      >
+        {UI_STRINGS.en.notFound.heading}
+      </h1>
+
+      <p id="err-lead" class="mt-3 mx-auto max-w-md text-[15px] text-muted leading-relaxed">
+        {UI_STRINGS.en.notFound.lead}
+      </p>
+
+      <p id="err-path-wrap" class="hidden mt-4">
+        <code id="err-path" class="inline-code break-all"></code>
+      </p>
+
+      <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
+        <a
+          id="err-home-btn"
+          href="/"
+          class="inline-flex items-center justify-center h-10 px-5 text-[13px] font-semibold rounded-[12px] bg-accent text-on-accent hover:opacity-90 transition-opacity"
+        >
+          {UI_STRINGS.en.notFound.homeBtn}
+        </a>
+        <a
+          id="err-docs-btn"
+          href="/docs/"
+          class="ui-pill-control inline-flex items-center justify-center h-10 px-5 text-[13px] font-medium text-ink"
+        >
+          {UI_STRINGS.en.notFound.docsBtn}
+        </a>
+      </div>
+
+      <div class="mt-10 pt-7 border-t border-rule-soft">
+        <p id="err-popular-label" class="eyebrow mb-3.5">{UI_STRINGS.en.home.popular}</p>
+        <div id="err-popular-links" class="flex flex-wrap items-center justify-center gap-2">
+          {popular.map((tool) => (
+            <a
+              href={`/convert/${tool.slug}/`}
+              class="ui-pill-control px-3 py-1.5 text-[12px] font-medium text-ink"
+            >
+              {tool.name}
+            </a>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script is:inline>
+    (function () {
+      var root = document.querySelector('[data-404-root]');
+      if (!root) return;
+      var pathEl = document.getElementById('err-path');
+      var pathWrap = document.getElementById('err-path-wrap');
+      if (pathEl && pathWrap && window.location.pathname && window.location.pathname !== '/404.html') {
+        pathEl.textContent = window.location.pathname;
+        pathWrap.classList.remove('hidden');
+      }
+
+      try {
+        var map = JSON.parse(root.getAttribute('data-i18n-404') || '{}');
+        var seg = (window.location.pathname.split('/').filter(Boolean)[0] || '').toLowerCase();
+        var copy = map[seg];
+        if (!copy || seg === 'en') return;
+
+        document.title = copy.title;
+        document.documentElement.lang = seg;
+        var setText = function (id, val) {
+          var el = document.getElementById(id);
+          if (el) el.textContent = val;
+        };
+        setText('err-eyebrow', copy.eyebrow);
+        setText('err-heading', copy.heading);
+        setText('err-lead', copy.lead);
+        setText('err-popular-label', copy.popularLabel);
+
+        var homeBtn = document.getElementById('err-home-btn');
+        if (homeBtn) {
+          homeBtn.textContent = copy.homeBtn;
+          homeBtn.setAttribute('href', copy.homeHref);
+        }
+        var docsBtn = document.getElementById('err-docs-btn');
+        if (docsBtn) {
+          docsBtn.textContent = copy.docsBtn;
+          docsBtn.setAttribute('href', copy.docsHref);
+        }
+
+        var linksWrap = document.getElementById('err-popular-links');
+        if (linksWrap && Array.isArray(copy.tools)) {
+          linksWrap.textContent = '';
+          copy.tools.forEach(function (tool) {
+            var a = document.createElement('a');
+            a.setAttribute('href', tool.href);
+            a.className = 'ui-pill-control px-3 py-1.5 text-[12px] font-medium text-ink';
+            a.textContent = tool.name;
+            linksWrap.appendChild(a);
+          });
+        }
+      } catch (e) {}
+    })();
+  </script>
+</BaseLayout>

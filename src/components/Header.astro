@@ -1,0 +1,189 @@
+---
+import {
+  DEFAULT_LOCALE,
+  LOCALES,
+  LOCALE_META,
+  localizePath,
+  stripLocalePrefix,
+  type Locale,
+} from '../i18n/config';
+import { UI_STRINGS } from '../i18n/ui';
+
+interface Props {
+  locale?: Locale;
+  hasLocalizedAlternates?: boolean;
+}
+
+const { locale = DEFAULT_LOCALE, hasLocalizedAlternates = true } = Astro.props;
+const t = UI_STRINGS[locale];
+const meta = LOCALE_META[locale];
+const pathname = Astro.url.pathname;
+const unlocalized = stripLocalePrefix(pathname);
+
+const navLinks = [
+  { href: localizePath('/', locale), label: t.nav.converterHome, active: unlocalized === '/' },
+  { href: localizePath('/#html-to-other', locale), label: t.nav.htmlToOther, active: false },
+  { href: localizePath('/#other-to-html', locale), label: t.nav.otherToHtml, active: false },
+  { href: localizePath('/docs/', locale), label: t.nav.documentation, active: unlocalized.startsWith('/docs') },
+  { href: localizePath('/privacy/', locale), label: t.nav.privacy, active: unlocalized.startsWith('/privacy') },
+];
+
+const langOptions = LOCALES.map((code) => ({
+  ...LOCALE_META[code],
+  href: hasLocalizedAlternates ? localizePath(unlocalized, code) : localizePath('/', code),
+  active: code === locale,
+}));
+---
+
+<header class="sticky top-0 z-50 w-full border-b border-rule bg-canvas/80 backdrop-blur-xl">
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 h-[57px] flex items-center justify-between gap-4">
+    <a
+      href={localizePath('/', locale)}
+      class="flex items-center gap-2.5 text-ink hover:opacity-85 transition-opacity shrink-0"
+      aria-label={t.nav.homeLabel}
+    >
+      <span
+        class="inline-flex items-center justify-center w-8 h-8 rounded-[9px] bg-[#202B22] border border-[rgba(243,232,188,0.18)] text-[#F3E8BC] font-mono text-[11px] font-medium leading-none"
+        aria-hidden="true"
+      >&lt;/&gt;</span>
+      <span class="hidden sm:inline font-semibold tracking-tight text-[15px] text-ink">htmlbench</span>
+    </a>
+
+    <div class="relative flex items-center gap-2">
+      <!-- Language Selector Pill matching unzipfilesonline.com aesthetic -->
+      <div class="relative">
+        <button
+          id="lang-menu-toggle"
+          type="button"
+          aria-label={t.nav.chooseLanguage}
+          aria-expanded="false"
+          aria-controls="lang-menu-panel"
+          class="ui-pill-control inline-flex items-center justify-center gap-1 h-8 px-2.5 text-[12px] font-medium leading-none"
+        >
+          <span>{meta.shortCode}</span>
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9" />
+          </svg>
+        </button>
+
+        <!-- Real crawlable <a> links with hreflang for every language -->
+        <nav
+          id="lang-menu-panel"
+          aria-label={t.nav.chooseLanguage}
+          data-open="false"
+          class="absolute right-0 top-[42px] w-48 rounded-xl bg-surface border border-rule p-1.5 shadow-[0_6px_24px_var(--color-shadow)] opacity-0 -translate-y-1 scale-[0.98] pointer-events-none transition-all duration-150"
+        >
+          <ul class="space-y-0.5 text-[13px]">
+            {langOptions.map((opt) => (
+              <li>
+                <a
+                  href={opt.href}
+                  hreflang={opt.hreflang}
+                  lang={opt.htmlLang}
+                  aria-current={opt.active ? 'page' : undefined}
+                  class:list={[
+                    'flex items-center justify-between px-3 py-2 rounded-[10px] transition-colors',
+                    opt.active
+                      ? 'font-semibold text-ink bg-rule-soft'
+                      : 'text-muted hover:text-ink hover:bg-rule-soft',
+                  ]}
+                >
+                  <span>{opt.nativeName}</span>
+                  <span class="font-mono text-[10px] text-subtle">{opt.shortCode}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </div>
+
+      <button
+        id="theme-toggle"
+        type="button"
+        aria-label={t.nav.toggleTheme}
+        aria-pressed="false"
+        class="ui-pill-control inline-flex items-center justify-center w-8 h-8"
+      >
+        <svg
+          class="w-[15px] h-[15px] dark:hidden"
+          width="15"
+          height="15"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+        </svg>
+        <svg
+          class="hidden w-[15px] h-[15px] dark:block"
+          width="15"
+          height="15"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+        </svg>
+      </button>
+
+      <button
+        id="site-menu-toggle"
+        type="button"
+        aria-label={t.nav.openMenu}
+        aria-expanded="false"
+        aria-controls="site-menu-panel"
+        class="ui-pill-control inline-flex items-center justify-center w-8 h-8"
+      >
+        <svg
+          class="w-[15px] h-[15px]"
+          width="15"
+          height="15"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <line x1="4" y1="7" x2="20" y2="7" />
+          <line x1="4" y1="12" x2="20" y2="12" />
+          <line x1="4" y1="17" x2="20" y2="17" />
+        </svg>
+      </button>
+
+      <nav
+        id="site-menu-panel"
+        aria-label="Site navigation"
+        data-open="false"
+        class="absolute right-0 top-[42px] w-64 rounded-xl bg-surface border border-rule p-2 shadow-[0_6px_24px_var(--color-shadow)] opacity-0 -translate-y-1 scale-[0.98] pointer-events-none transition-all duration-150"
+      >
+        <ul class="space-y-0.5 text-sm">
+          {navLinks.map((link) => (
+            <li>
+              <a
+                href={link.href}
+                class:list={[
+                  'block px-3 py-2 rounded-[10px] transition-colors',
+                  link.active
+                    ? 'font-semibold text-ink bg-rule-soft'
+                    : 'text-muted hover:text-ink hover:bg-rule-soft',
+                ]}
+              >
+                {link.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </div>
+  </div>
+</header>

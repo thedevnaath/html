@@ -1,0 +1,63 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ConverterWorkspace from '../ConverterWorkspace.astro';
+import { DEFAULT_LOCALE, localizePath, type Locale } from '../../i18n/config';
+import { UI_STRINGS } from '../../i18n/ui';
+import { getLocalizedConverterContent, getLocalizedConverterName } from '../../i18n/converters';
+import {
+  buildBreadcrumbSchema,
+  buildWebApplicationSchema,
+  getCanonicalUrl,
+} from '../../lib/seo';
+import type { ConverterDefinition } from '../../lib/types';
+
+interface Props {
+  converter: ConverterDefinition;
+  locale?: Locale;
+}
+
+const { converter, locale = DEFAULT_LOCALE } = Astro.props;
+const t = UI_STRINGS[locale];
+const localName = getLocalizedConverterName(converter, locale);
+const categoryLabel = t.categories[converter.category] || converter.category;
+const content = getLocalizedConverterContent(converter, locale);
+const canonicalPath = localizePath(`/convert/${converter.slug}/`, locale);
+const pageUrl = getCanonicalUrl(canonicalPath, Astro.site);
+
+const jsonLd = [
+  buildWebApplicationSchema({
+    name: `htmlbench ${localName}`,
+    description: content.metaDescription,
+    url: pageUrl,
+    inLanguage: locale,
+    applicationSubCategory: categoryLabel,
+    featureList: [
+      converter.capabilityNote,
+      t.home.chipLocal,
+      ...(converter.supportsZip ? ['ZIP project support'] : []),
+    ],
+  }),
+  buildBreadcrumbSchema([
+    { name: t.workspace.breadcrumbHome, url: getCanonicalUrl(localizePath('/', locale), Astro.site) },
+    {
+      name: categoryLabel,
+      url: getCanonicalUrl(
+        localizePath(`/#${converter.direction === 'html-to' ? 'html-to-other' : 'other-to-html'}`, locale),
+        Astro.site,
+      ),
+    },
+    { name: localName, url: pageUrl },
+  ]),
+];
+---
+
+<BaseLayout
+  title={content.metaTitle}
+  description={content.metaDescription}
+  locale={locale}
+  canonicalPath={canonicalPath}
+  jsonLd={jsonLd}
+>
+  <ConverterWorkspace converter={converter} locale={locale} />
+</BaseLayout>
+

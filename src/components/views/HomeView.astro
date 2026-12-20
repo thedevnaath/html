@@ -1,0 +1,411 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ToolCard from '../ToolCard.astro';
+import {
+  CONVERTERS,
+  getCategoriesForDirection,
+  getConvertersByDirection,
+} from '../../lib/registry';
+import {
+  DEFAULT_LOCALE,
+  localizePath,
+  type Locale,
+} from '../../i18n/config';
+import { UI_STRINGS } from '../../i18n/ui';
+import { getLocalizedConverterName } from '../../i18n/converters';
+import {
+  buildOrganizationSchema,
+  buildWebApplicationSchema,
+  buildWebSiteSchema,
+  getCanonicalUrl,
+} from '../../lib/seo';
+
+interface Props {
+  locale?: Locale;
+}
+
+const { locale = DEFAULT_LOCALE } = Astro.props;
+const t = UI_STRINGS[locale];
+const htmlToConverters = getConvertersByDirection('html-to');
+const toHtmlConverters = getConvertersByDirection('to-html');
+const htmlToCategories = getCategoriesForDirection('html-to');
+const toHtmlCategories = getCategoriesForDirection('to-html');
+const popular = CONVERTERS.filter((c) => c.popular);
+
+const canonicalPath = localizePath('/', locale);
+const pageUrl = getCanonicalUrl(canonicalPath, Astro.site);
+
+const jsonLd = [
+  buildWebSiteSchema(Astro.site, t.siteDescription, locale, pageUrl),
+  ...(locale === 'en' ? [buildOrganizationSchema(Astro.site)] : []),
+  buildWebApplicationSchema({
+    name: 'htmlbench',
+    description: t.home.metaDescription,
+    url: pageUrl,
+    inLanguage: locale,
+    featureList: [
+      'Convert standalone HTML and multi-asset ZIP projects to PDF, DOCX, Markdown, RTF, TXT, PNG, JPG, WebP, SVG, BMP, AVIF, MP4, WebM, GIF, APNG, ZIP, Data URI, and Base64',
+      'Convert PDF, DOCX, TXT, RTF, ODT, EPUB, Markdown, XLSX, CSV, PPTX, SVG, JPG, JPEG, PNG, WebP, GIF, JSON, XML, and YAML into HTML',
+      t.home.chipLocal,
+    ],
+  }),
+];
+
+const clientI18n = JSON.stringify({
+  localePrefix: locale === DEFAULT_LOCALE ? '' : `/${locale}`,
+  eyebrowAll: t.home.eyebrowAll,
+  eyebrowToHtml: t.home.eyebrowToHtml,
+  leadAll: t.home.leadAll,
+  leadToHtml: t.home.leadToHtml,
+  dropTitleAll: t.home.dropTitleAll,
+  dropTitleToHtml: t.home.dropTitleToHtml,
+  noConverterForExt: t.home.noConverterForExt,
+  toolsSuffix: t.home.toolsSuffix,
+  toolSuffix: t.home.toolSuffix,
+  opening: t.home.opening,
+  toLabel: t.home.toLabel,
+  toHtmlBtn: t.home.toHtmlBtn,
+});
+
+function renderInlineCode(text: string): string {
+  const escaped = text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+  return escaped.replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>');
+}
+---
+
+<BaseLayout
+  title={t.home.metaTitle}
+  description={t.home.metaDescription}
+  locale={locale}
+  canonicalPath={canonicalPath}
+  jsonLd={jsonLd}
+>
+  <div data-home-root data-i18n={clientI18n}>
+    <!-- Centered Hero & Dropzone Workbench -->
+    <section class="max-w-5xl mx-auto px-4 sm:px-6 pt-12 sm:pt-16 pb-8 text-center">
+      <!-- Segmented 2-Tab Pill Switcher -->
+      <div
+        class="ui-tab-track inline-flex items-center gap-1 mb-8"
+        role="tablist"
+        aria-label={t.nav.htmlToOther}
+      >
+        <button
+          type="button"
+          role="tab"
+          data-hero-tab="html-to"
+          aria-selected="true"
+          class="ui-tab-active px-4 h-9 text-[13px] font-medium tracking-[-0.01em] leading-none transition-all"
+        >
+          {t.home.tabHtmlTo}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          data-hero-tab="to-html"
+          aria-selected="false"
+          class="px-4 h-9 text-[13px] font-medium tracking-[-0.01em] leading-none text-muted hover:text-ink rounded-[14px] border border-transparent transition-all"
+        >
+          {t.home.tabToHtml}
+        </button>
+      </div>
+
+      <p id="hero-eyebrow" class="eyebrow">
+        {t.home.eyebrowAll}
+      </p>
+
+      <h1 class="mt-3 text-[clamp(1.75rem,8vw,3rem)] font-semibold tracking-[-0.05em] leading-[1.12] sm:leading-[1.04] text-ink">
+        {t.home.h1}
+      </h1>
+
+      <p id="hero-lead" class="mt-3 mx-auto max-w-md text-[16px] leading-[1.5] text-muted">
+        {t.home.leadAll}
+      </p>
+
+      <!-- Elevated Solid-Border Dropzone Card -->
+      <div
+        id="home-dropzone"
+        class="dropzone-surface mt-6 w-full px-6 sm:px-8 py-14 sm:py-20 flex flex-col items-center justify-center gap-5 text-center"
+      >
+        <div
+          class="w-14 h-14 rounded-[14px] bg-rule-soft border border-rule flex items-center justify-center text-ink"
+          aria-hidden="true"
+        >
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+          </svg>
+        </div>
+
+        <div class="space-y-1.5">
+          <h2 id="dropzone-title" class="text-[16px] font-semibold tracking-[-0.01em] text-ink">
+            {t.home.dropTitleAll}
+          </h2>
+          <p class="text-[14px] text-muted">
+            {t.home.or}{' '}
+            <label class="underline underline-offset-4 text-ink font-medium cursor-pointer hover:opacity-75 transition-opacity">
+              <span>{t.home.clickToBrowse}</span>
+              <input id="home-file-input" type="file" class="sr-only" />
+            </label>{' '}
+            {t.home.dropDetectHint}
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+          <span class="mono-chip">HTML &amp; ZIP</span>
+          <span class="mono-chip">PDF · DOCX · XLSX</span>
+          <span class="mono-chip">PNG · WebP · MP4</span>
+          <span class="mono-chip">{t.home.chipLocal}</span>
+        </div>
+      </div>
+
+      <!-- Detected targets panel -->
+      <div id="home-detect-panel" class="hidden mt-4 ui-card p-5 text-left">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div id="home-detect-title" class="text-[15px] font-semibold text-ink truncate"></div>
+            <div id="home-detect-meta" class="text-[12px] text-muted mt-0.5 font-mono"></div>
+          </div>
+          <button
+            id="home-detect-clear"
+            type="button"
+            class="ui-pill-control text-[12px] font-medium px-3 py-1.5 shrink-0"
+          >
+            {t.home.clear}
+          </button>
+        </div>
+        <div class="mt-4 pt-4 border-t border-rule-soft">
+          <div class="eyebrow mb-2.5">{t.home.chooseOutputFormat}</div>
+          <div id="home-detect-targets" class="flex flex-wrap gap-2"></div>
+        </div>
+      </div>
+
+      <div
+        id="home-detect-error"
+        role="alert"
+        class="hidden mt-4 text-left text-sm text-danger bg-danger-tint border border-rule rounded-[14px] px-4 py-3"
+      ></div>
+
+      <!-- Quiet popular shortcuts strip -->
+      <div class="mt-6 flex flex-wrap items-center justify-center gap-2">
+        <span class="font-mono text-[11px] text-subtle mr-1">{t.home.popular}</span>
+        {popular.map((tool) => (
+          <a
+            href={localizePath(`/convert/${tool.slug}/`, locale)}
+            class="ui-pill-control px-3 py-1 text-[12px] font-medium text-ink"
+          >
+            {getLocalizedConverterName(tool, locale)}
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <!-- Tool Directory -->
+    <section id="tools" class="max-w-5xl mx-auto px-4 sm:px-6 pt-12 pb-6 scroll-mt-16">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-rule">
+        <div class="flex flex-wrap items-center gap-2" role="group" aria-label={t.home.filterAll}>
+          <div class="ui-tab-track inline-flex items-center gap-1">
+            <button
+              type="button"
+              data-filter-dir="all"
+              aria-pressed="true"
+              class="ui-tab-active px-3 h-8 text-[12px] font-medium leading-none transition-all"
+            >
+              {t.home.filterAll}
+            </button>
+            <button
+              type="button"
+              data-filter-dir="html-to"
+              aria-pressed="false"
+              class="px-3 h-8 text-[12px] font-medium leading-none text-muted hover:text-ink rounded-[14px] transition-all"
+            >
+              {t.home.tabHtmlTo}
+            </button>
+            <button
+              type="button"
+              data-filter-dir="to-html"
+              aria-pressed="false"
+              class="px-3 h-8 text-[12px] font-medium leading-none text-muted hover:text-ink rounded-[14px] transition-all"
+            >
+              {t.home.tabToHtml}
+            </button>
+          </div>
+          <span id="visible-count" class="ml-1 text-[12px] font-mono text-muted">
+            {CONVERTERS.length} {t.home.toolsSuffix}
+          </span>
+        </div>
+
+        <div class="relative w-full md:w-72">
+          <input
+            id="tool-search"
+            type="search"
+            placeholder={t.home.searchPlaceholder}
+            aria-label={t.home.searchLabel}
+            class="w-full h-9 pl-9 pr-14 text-[13px] bg-surface border border-rule rounded-[14px] text-ink placeholder:text-subtle focus:border-ink focus:outline-none"
+          />
+          <svg
+            class="w-4 h-4 text-subtle absolute left-3 top-2.5 pointer-events-none"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <button
+            id="clear-search"
+            type="button"
+            class="hidden absolute right-2 top-1.5 text-[11px] font-mono text-muted hover:text-ink px-2 py-1 rounded-[8px] bg-rule-soft"
+          >
+            {t.home.clear}
+          </button>
+        </div>
+      </div>
+
+      <div id="search-empty" class="hidden py-16 text-center ui-card mt-8">
+        <p class="text-[15px] font-semibold text-ink">{t.home.emptyTitle}</p>
+        <p class="text-[14px] text-muted mt-1">{t.home.emptySubtitle}</p>
+      </div>
+
+      <!-- HTML to other formats -->
+      <div id="html-to-other" data-dir-section="html-to" class="mt-10 scroll-mt-20">
+        <div class="mb-6">
+          <p class="eyebrow">{t.home.htmlToEyebrow}</p>
+          <h2 class="mt-2 text-[24px] font-semibold leading-[1.33] text-ink">{t.home.htmlToHeading}</h2>
+          <p class="text-[14px] text-muted mt-1">{t.home.htmlToSub}</p>
+        </div>
+
+        <div class="space-y-8">
+          {htmlToCategories.map((cat) => {
+            const items = htmlToConverters.filter((c) => c.category === cat);
+            return (
+              <div data-cat-group={cat}>
+                <h3 class="font-mono text-[12px] text-muted mb-3">{t.categories[cat]}</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                  {items.map((tool) => <ToolCard converter={tool} locale={locale} />)}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <!-- Other formats to HTML -->
+      <div id="other-to-html" data-dir-section="to-html" class="mt-14 pt-10 border-t border-rule scroll-mt-20">
+        <div class="mb-6">
+          <p class="eyebrow">{t.home.toHtmlEyebrow}</p>
+          <h2 class="mt-2 text-[24px] font-semibold leading-[1.33] text-ink">{t.home.toHtmlHeading}</h2>
+          <p class="text-[14px] text-muted mt-1">{t.home.toHtmlSub}</p>
+        </div>
+
+        <div class="space-y-8">
+          {toHtmlCategories.map((cat) => {
+            const items = toHtmlConverters.filter((c) => c.category === cat);
+            return (
+              <div data-cat-group={cat}>
+                <h3 class="font-mono text-[12px] text-muted mb-3">{t.categories[cat]}</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                  {items.map((tool) => <ToolCard converter={tool} locale={locale} />)}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+
+    <!-- Format & Engine Comparison Table (scannable on-page SEO) -->
+    <section class="max-w-4xl mx-auto px-4 sm:px-6 pt-12">
+      <p class="eyebrow">{t.home.matrixEyebrow}</p>
+      <h2 class="mt-2.5 text-[24px] font-semibold leading-[1.33] text-ink">{t.home.matrixHeading}</h2>
+      <p class="mt-1.5 text-[14px] text-muted">{t.home.matrixSub}</p>
+
+      <div class="mt-5 ui-card overflow-x-auto">
+        <table class="w-full text-left border-collapse text-[13px]" aria-label={t.home.matrixHeading}>
+          <thead>
+            <tr class="border-b border-rule bg-rule-soft">
+              {t.home.matrixCols.map((col) => (
+                <th scope="col" class="px-4 py-3 font-mono text-[11px] font-medium text-muted whitespace-nowrap">
+                  {col}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {t.home.matrixRows.map((row) => (
+              <tr class="border-b border-rule-soft last:border-b-0">
+                <th scope="row" class="px-4 py-3 font-semibold text-ink whitespace-nowrap">{row[0]}</th>
+                <td class="px-4 py-3 text-body">{row[1]}</td>
+                <td class="px-4 py-3 font-mono text-[12px] text-muted">{row[2]}</td>
+                <td class="px-4 py-3 font-mono text-[12px] text-ok whitespace-nowrap">{row[3]}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Privacy Pillars & FAQ Section -->
+    <section class="max-w-4xl mx-auto px-4 sm:px-6 py-16">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {t.home.pillars.map((pillar) => (
+          <div class="ui-card p-5">
+            <p class="eyebrow">{pillar.eyebrow}</p>
+            <h2 class="mt-2.5 text-[16px] font-semibold text-ink">{pillar.title}</h2>
+            <p class="mt-2 text-[14px] leading-relaxed text-muted">{pillar.body}</p>
+          </div>
+        ))}
+      </div>
+
+      <p class="mt-6 text-[13px] text-muted">
+        {t.home.docsCtaPrefix}{' '}
+        <a href={localizePath('/docs/', locale)} class="font-mono underline underline-offset-4 text-ink hover:opacity-75 transition-opacity">
+          {t.home.docsCtaLink} →
+        </a>
+      </p>
+
+      <div class="mt-12">
+        <p class="eyebrow">{t.home.faqEyebrow}</p>
+        <h2 class="mt-2.5 text-[24px] font-semibold leading-[1.33] text-ink">
+          {t.home.faqHeading}
+        </h2>
+        <div class="mt-5 space-y-4">
+          {t.home.faqs.map((item) => (
+            <details class="faq-item">
+              <summary>
+                <span>{item.q}</span>
+                <svg
+                  class="faq-chevron w-4 h-4"
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </summary>
+              <div class="faq-body" set:html={renderInlineCode(item.a)} />
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    import '../../scripts/home.ts';
+  </script>
+</BaseLayout>
+

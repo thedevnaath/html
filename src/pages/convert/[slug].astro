@@ -1,0 +1,20 @@
+---
+import ConverterView from '../../components/views/ConverterView.astro';
+import { CONVERTERS } from '../../lib/registry';
+import type { ConverterDefinition } from '../../lib/types';
+
+export function getStaticPaths() {
+  return CONVERTERS.map((converter) => ({
+    params: { slug: converter.slug },
+    props: { converter },
+  }));
+}
+
+interface Props {
+  converter: ConverterDefinition;
+}
+
+const { converter } = Astro.props;
+---
+
+<ConverterView converter={converter} locale="en" />

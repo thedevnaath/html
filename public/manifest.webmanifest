@@ -1,0 +1,16 @@
+{
+  "name": "htmlbench",
+  "short_name": "htmlbench",
+  "description": "Convert HTML files, ZIP projects, documents, images, and structured data locally in your browser.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F3E8BC",
+  "theme_color": "#202B22",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

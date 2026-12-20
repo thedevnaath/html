@@ -1,0 +1,6 @@
+# Allow all search crawlers to access public pages and assets
+User-agent: *
+Allow: /
+
+# Update the host URL below to match your deployed domain (SITE_URL in astro.config.mjs)
+Sitemap: https://htmlbench.com/sitemap-index.xml

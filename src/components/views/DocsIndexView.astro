@@ -1,0 +1,94 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { DEFAULT_LOCALE, localizePath, type Locale } from '../../i18n/config';
+import { UI_STRINGS } from '../../i18n/ui';
+import { getLocalizedDocGuides } from '../../i18n/docs';
+import { buildBreadcrumbSchema, getCanonicalUrl } from '../../lib/seo';
+
+interface Props {
+  locale?: Locale;
+}
+
+const { locale = DEFAULT_LOCALE } = Astro.props;
+const t = UI_STRINGS[locale];
+const guides = getLocalizedDocGuides(locale);
+const canonicalPath = localizePath('/docs/', locale);
+const pageUrl = getCanonicalUrl(canonicalPath, Astro.site);
+
+const jsonLd = [
+  buildBreadcrumbSchema([
+    { name: t.workspace.breadcrumbHome, url: getCanonicalUrl(localizePath('/', locale), Astro.site) },
+    { name: t.docs.breadcrumbDocs, url: pageUrl },
+  ]),
+];
+---
+
+<BaseLayout
+  title={t.docs.metaTitle}
+  description={t.docs.metaDescription}
+  locale={locale}
+  canonicalPath={canonicalPath}
+  jsonLd={jsonLd}
+>
+  <section class="max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
+    <nav aria-label="Breadcrumb" class="font-mono text-[12px] text-muted flex items-center gap-2 mb-5">
+      <a href={localizePath('/', locale)} class="underline underline-offset-4 hover:text-ink transition-colors">
+        {t.workspace.breadcrumbHome}
+      </a>
+      <span class="text-subtle" aria-hidden="true">/</span>
+      <span class="text-ink">{t.docs.breadcrumbDocs}</span>
+    </nav>
+
+    <p class="eyebrow">{t.docs.eyebrow}</p>
+    <h1 class="mt-3 text-[clamp(1.75rem,6vw,2.75rem)] font-semibold tracking-[-0.04em] leading-[1.08] text-ink">
+      {t.docs.heading}
+    </h1>
+    <p class="mt-3 text-[16px] leading-relaxed text-muted max-w-2xl">
+      {t.docs.lead}
+    </p>
+
+    <div class="mt-10 space-y-4">
+      {guides.map((guide) => {
+        // Guide detail pages are English-only deep technical specs to prevent mixed-language SEO pages
+        const href = `/docs/${guide.slug}/`;
+        return (
+          <article class="ui-card p-6 sm:p-7 hover:border-muted transition-colors">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="eyebrow">{guide.eyebrow}</span>
+              <span class="mono-chip">{guide.readTime}</span>
+            </div>
+            <h2 class="text-[20px] font-semibold text-ink">
+              <a
+                href={href}
+                hreflang="en"
+                class="underline underline-offset-4 decoration-rule hover:decoration-ink transition-colors"
+              >
+                {guide.title}
+              </a>
+            </h2>
+            <p class="mt-2 text-[15px] leading-relaxed text-muted">
+              {guide.summary}
+            </p>
+            <p class="mt-4">
+              <a
+                href={href}
+                hreflang="en"
+                class="font-mono text-[12px] underline underline-offset-4 text-ink hover:opacity-75 transition-opacity"
+              >
+                {t.docs.readGuide}{locale !== 'en' ? ' (EN)' : ''} →
+              </a>
+            </p>
+          </article>
+        );
+      })}
+    </div>
+
+    <p class="mt-10 text-[13px] text-muted">
+      {t.docs.lookingForPrefix}{' '}
+      <a href={localizePath('/#tools', locale)} class="underline underline-offset-4 text-ink hover:opacity-75 transition-opacity">
+        {t.docs.browseAllTools}
+      </a>.
+    </p>
+  </section>
+</BaseLayout>
+

@@ -1,0 +1,29 @@
+---
+import ConverterView from '../../../components/views/ConverterView.astro';
+import { NON_DEFAULT_LOCALES, type Locale } from '../../../i18n/config';
+import { CONVERTERS } from '../../../lib/registry';
+import type { ConverterDefinition } from '../../../lib/types';
+
+export function getStaticPaths() {
+  const paths = [];
+  for (const locale of NON_DEFAULT_LOCALES) {
+    for (const converter of CONVERTERS) {
+      paths.push({
+        params: { locale, slug: converter.slug },
+        props: { converter, locale },
+      });
+    }
+  }
+  return paths;
+}
+
+interface Props {
+  converter: ConverterDefinition;
+  locale: Locale;
+}
+
+const { converter, locale } = Astro.props;
+---
+
+<ConverterView converter={converter} locale={locale} />
+
